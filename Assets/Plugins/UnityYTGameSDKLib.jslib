@@ -25,7 +25,7 @@ mergeInto(LibraryManager.library, {
 		return strBuffer;
     },
 	SendYTGameScore: function (score) {
-		ytgame.engagement.sendScore({value: score});
+		ytgame.engagement.sendScore({value: score}).catch(() => ytgame.health.logWarning());
 	},
 	SendFirstFrameReady: function () {
 		ytgame.game.firstFrameReady();

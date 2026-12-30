@@ -6,4 +6,8 @@ public class SaveData
 {
     public int highestLevelWon;
     public int credits;
+    public int[] stars; // best stars per level, Level01 first
+    public int[] upgrades; // levels bought, in the order of Upgrade
+    public int endlessBest;
+    public int dailyBest;
 }

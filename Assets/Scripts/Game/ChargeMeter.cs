@@ -12,9 +12,10 @@ public class ChargeMeter : MonoBehaviour
     Mesh mesh;
     Color[] colours;
     int shownSegments = -1;
+    int needed = DronesToFill;
 
     public int Charge { get; private set; }
-    public bool Full => Charge >= DronesToFill;
+    public bool Full => Charge >= needed;
 
     void Awake()
     {
@@ -24,9 +25,14 @@ public class ChargeMeter : MonoBehaviour
         Show();
     }
 
+    public void SetNeeded(int drones)
+    {
+        needed = drones;
+    }
+
     public void Add(int drones)
     {
-        Charge = Mathf.Min(DronesToFill, Charge + drones);
+        Charge = Mathf.Min(needed, Charge + drones);
         Show();
     }
 
@@ -38,7 +44,7 @@ public class ChargeMeter : MonoBehaviour
 
     void Show()
     {
-        int lit = Charge * Segments / DronesToFill;
+        int lit = Charge * Segments / needed;
         if (lit == shownSegments)
         {
             return;

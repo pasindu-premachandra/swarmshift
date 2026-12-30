@@ -24,6 +24,10 @@ public class Swarm : MonoBehaviour
     const float BowAhead = 0.75f;
 
     const float SameRank = 0.01f;
+    const float RingGlow = 0.05f;
+    const float CopySlide = 0.3f; // DESIGN 17.3: copies slide out this far
+    const float CopySlideRate = 12f; // eased, over in about 0.25 s
+    const float CoastPast = 6f;
     static readonly float[] BaySlots = { 0f, -1f, 1f }; // in launch order: centre, left, right
 
     [SerializeField] Material material;
@@ -85,6 +89,8 @@ public class Swarm : MonoBehaviour
             Drone drone = drones[i];
             float previousZ = drone.z;
             drone.z += speed * deltaTime;
+            drone.glow -= deltaTime;
+            drone.spread *= Mathf.Max(0f, 1f - CopySlideRate * deltaTime);
             bool removed = false;
 
             for (int g = 0; g < gates.Length; g++)
@@ -93,6 +99,10 @@ public class Swarm : MonoBehaviour
                 if (previousZ < gate.Z && drone.z >= gate.Z && gate.Contains(drone.x))
                 {
                     int leaving = gate.Cross(drone.colour, time);
+                    if (gate.Value > 0)
+                    {
+                        Sounds.Play(Sound.Gate);
+                    }
                     if (leaving > 1 && !removed)
                     {
                         crossers[crossCount] = drone; // replaced by its copies once the whole rank has crossed
@@ -114,13 +124,15 @@ public class Swarm : MonoBehaviour
                     if (previousZ < ring.Z && drone.z >= ring.Z && ring.Contains(drone.x))
                     {
                         drone.colour = ring.Charge();
+                        drone.glow = RingGlow;
+                        Sounds.Play(Sound.Ring);
                     }
                 }
             }
 
             if (!removed && drone.z >= hive.FrontZ)
             {
-                hive.Hit();
+                hive.Hit(drone.x);
                 removed = true;
             }
 
@@ -138,6 +150,19 @@ public class Swarm : MonoBehaviour
         Form(deltaTime, hive, champion);
     }
 
+    // After a win the drones fly on through the broken hive.
+    public void Coast(float deltaTime, float hiveZ)
+    {
+        for (int i = Count - 1; i >= 0; i--)
+        {
+            drones[i].z += speed * deltaTime;
+            if (drones[i].z > hiveZ + CoastPast)
+            {
+                RemoveAt(i);
+            }
+        }
+    }
+
     public void RemoveAt(int index)
     {
         Count--;
@@ -152,7 +177,7 @@ public class Swarm : MonoBehaviour
         }
         for (int i = 0; i < Count; i++)
         {
-            batches[(int)drones[i].colour].Add(Matrix4x4.Translate(Position(i)), Vector4.one);
+            batches[(int)drones[i].colour].Add(Matrix4x4.Translate(Position(i)), drones[i].glow > 0f ? Vector4.one * 2f : Vector4.one);
         }
         foreach (InstanceBatch batch in batches)
         {
@@ -261,6 +286,7 @@ public class Swarm : MonoBehaviour
             Drone copy = crossers[crossOrder[start + n / copies]];
             copy.z += (ranks - 1 - layoutRank[n]) * TideRankInterval; // the last rank stays on the crossing, so no copy crosses again
             copy.slot = layoutSlot[n];
+            copy.spread = Mathf.Clamp(copy.x - rankX - layoutSlot[n], -CopySlide, CopySlide);
             copy.x = rankX + layoutSlot[n];
             Add(copy);
         }
@@ -308,7 +334,7 @@ public class Swarm : MonoBehaviour
 
     Vector3 Position(int index)
     {
-        float x = drones[index].x + Mathf.Sin(Time.time * 5f + drones[index].phase) * 0.05f;
+        float x = drones[index].x + drones[index].spread + Mathf.Sin(Time.time * 5f + drones[index].phase) * 0.05f;
         return new Vector3(x, flightHeight, drones[index].z);
     }
 

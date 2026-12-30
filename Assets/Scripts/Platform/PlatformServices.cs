@@ -10,6 +10,7 @@ public class PlatformServices : MonoBehaviour
     public IAdService Ads { get; private set; }
     public ISaveService Save { get; private set; }
     public IPlatformLifecycle Lifecycle { get; private set; }
+    public IScoreService Score { get; private set; }
 
     void Awake()
     {
@@ -26,19 +27,23 @@ public class PlatformServices : MonoBehaviour
         Ads = new NoAdService();
         Save = new MetaSaveService(bridge);
         Lifecycle = new MetaLifecycle(bridge);
+        Score = new NoScoreService();
 #elif UNITY_WEBGL && !UNITY_EDITOR && SWARMSHIFT_WEB
         Ads = new NoAdService();
         Save = new WebSaveService();
         Lifecycle = new WebLifecycle();
+        Score = new NoScoreService();
 #elif UNITY_WEBGL && !UNITY_EDITOR
         YTGameWrapper wrapper = GetComponent<YTGameWrapper>();
         Ads = new PlayablesAdService(wrapper);
         Save = new PlayablesSaveService(wrapper);
         Lifecycle = new PlayablesLifecycle(wrapper);
+        Score = new PlayablesScoreService(wrapper);
 #else
         Ads = new EditorAdService();
         Save = new EditorSaveService();
         Lifecycle = new EditorLifecycle();
+        Score = new EditorScoreService();
 #endif
         StartCoroutine(SignalFirstFrame());
     }

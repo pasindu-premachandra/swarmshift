@@ -17,7 +17,11 @@ public class Mothership : MonoBehaviour
     [SerializeField] float shakeDistance = 0.08f;
     [SerializeField] Autopilot autopilot;
 
+    const float BurstRate = 40f; // starting drones a second, on top of the normal launches
+
     float launchCredit;
+    float burstCredit;
+    int startDrones;
     Vector2 lastPointer;
     bool wasPressed;
     bool wasFiring;
@@ -33,6 +37,7 @@ public class Mothership : MonoBehaviour
     public float NoseZ => restPosition.z + noseOffset;
     public ChargeMeter Meter => meter;
     public bool ChampionReleased { get; private set; }
+    public bool Firing => wasFiring;
     float Limit => Lane.HalfWidth - halfWidth;
 
     void Awake()
@@ -46,6 +51,13 @@ public class Mothership : MonoBehaviour
         sparkRenderer = spark.GetComponent<MeshRenderer>();
         sparkColour = new MaterialPropertyBlock();
         sparkRenderer.enabled = false;
+    }
+
+    // Upgrades and boosts: a faster bay, and drones that burst out with the first launches.
+    public void Fit(float rate, int extraDrones)
+    {
+        launchRate *= rate;
+        startDrones = extraDrones;
     }
 
     // Returns the drones to launch this step; ChampionReleased is true for the step the finger lifts with the meter full.
@@ -97,7 +109,21 @@ public class Mothership : MonoBehaviour
         int launches = (int)launchCredit;
         launchCredit -= launches;
         meter.Add(launches);
-        return launches;
+        return launches + Burst(deltaTime);
+    }
+
+    int Burst(float deltaTime)
+    {
+        if (startDrones == 0)
+        {
+            return 0;
+        }
+
+        burstCredit += BurstRate * deltaTime;
+        int extra = Mathf.Min(startDrones, (int)burstCredit);
+        burstCredit -= extra;
+        startDrones -= extra;
+        return extra;
     }
 
     // DESIGN 17.3 mothership hit: spark, hull flash in minus-light, shake.

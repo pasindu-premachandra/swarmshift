@@ -322,7 +322,7 @@ public class Autopilot : MonoBehaviour
                 $"yellow {gate.Crossings(UnitColour.Yellow)}, magenta {gate.Crossings(UnitColour.Magenta)})");
             if (gate.Value > 0)
             {
-                rows.Append($", left the gate {crossed * gate.Value}");
+                rows.Append($", left the gate {gate.Left}");
             }
             else
             {

@@ -3,8 +3,7 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class Champion : MonoBehaviour
 {
-    public const float HiveDamageFraction = 0.25f; // of the hive's starting number, rounded up
-
+    [SerializeField] int hiveDamage = 10;
     [SerializeField] float speed = 9f;
     [SerializeField] float flightHeight = 1.2f;
     [SerializeField] float growTime = 0.2f;
@@ -21,6 +20,19 @@ public class Champion : MonoBehaviour
 
     public bool InFlight { get; private set; }
     public int Launches { get; private set; }
+    public Vector3 Place => new Vector3(x, flightHeight, z);
+
+    // Upgrades and boosts: more damage, a wider path.
+    public void Fit(int damagePercent, float reach)
+    {
+        hiveDamage = hiveDamage * damagePercent / 100;
+        popRadius += reach;
+    }
+
+    public void SetDamage(int damage)
+    {
+        hiveDamage = damage;
+    }
 
     void Awake()
     {
@@ -38,10 +50,10 @@ public class Champion : MonoBehaviour
         InFlight = true;
         Launches++;
         body.enabled = true;
-        Place();
+        Move();
     }
 
-    public void Tick(float deltaTime, MiteWaves mites, Hive hive)
+    public void Tick(float deltaTime, MiteWaves mites, Hive hive, Effects effects)
     {
         if (!InFlight)
         {
@@ -64,6 +76,8 @@ public class Champion : MonoBehaviour
             float dz = enemies[m].z - z;
             if (dx * dx + dz * dz <= reachSquared)
             {
+                effects.Contact(new Vector3(enemies[m].x, flightHeight, enemies[m].z), enemies[m].colour, enemies[m].colour, 1f);
+                Sounds.Play(Sound.Kill);
                 mites.RemoveAt(m);
                 popped++;
             }
@@ -71,22 +85,22 @@ public class Champion : MonoBehaviour
 
         if (z >= hive.FrontZ)
         {
-            int damage = Mathf.CeilToInt(hive.StartHitPoints * HiveDamageFraction);
             int before = hive.HitPoints;
-            hive.Damage(damage);
-            Debug.Log($"[Champion] hit the hive: {before} -> {hive.HitPoints} " +
-                $"({HiveDamageFraction * 100f:F0}% of {hive.StartHitPoints} rounded up = {damage}), popped {popped} mites on the way");
+            hive.Damage(hiveDamage);
+            effects.Burst(Place + new Vector3(0f, 0f, -0.5f), Palette.White, Palette.Hive300, 2f); // DESIGN 17.3: double size
+            Sounds.Play(Sound.HiveHit);
+            Debug.Log($"[Champion] hit the hive: {before} -> {hive.HitPoints}, popped {popped} mites on the way");
             InFlight = false;
             body.enabled = false;
             return;
         }
 
-        Place();
+        Move();
     }
 
-    void Place()
+    void Move()
     {
-        transform.position = new Vector3(x, flightHeight, z);
+        transform.position = Place;
         transform.localScale = Vector3.one * Mathf.Lerp(launchScale, 1f, age / growTime);
     }
 
